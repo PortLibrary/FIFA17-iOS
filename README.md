@@ -16,10 +16,10 @@ The Xbox 360 version of FIFA 17, recompiled to native ARM64 and drawn with Metal
 
 | Device | Result |
 |---|---|
+| iPhone 17 Pro | Playable, runs smoothly at 60 FPS |
 | Mac with Apple silicon, through PlayCover | Kick Off matches run at about 60 FPS |
-| iPhone and iPad | Not tested yet |
 
-Menus, the practice arena and Kick Off work. Career Mode and a match played to the final whistle have not been tested yet. The first visit to a stadium or menu can pause for up to a second while its shaders compile. Online modes need EA's servers and do not work. The app uses about 1.1 GB of memory on the Mac, so devices with less memory may struggle. Reports are welcome in Issues.
+Other devices have not been tested. Menus, the practice arena and Kick Off work. Career Mode is not confirmed yet. The first visit to a stadium or menu can pause for up to a second while its shaders compile. Online modes need EA's servers and do not work. The app uses about 1.1 GB of memory on the Mac, so devices with less memory may struggle. Reports are welcome in Issues.
 
 ## Supported disc
 
