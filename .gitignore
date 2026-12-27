@@ -1,0 +1,9 @@
+/project/
+.DS_Store
+*.iso
+*.xex
+*.ipa
+*.app/
+*.dylib
+*.mobileprovision
+*.p12

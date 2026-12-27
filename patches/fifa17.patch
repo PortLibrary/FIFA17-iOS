@@ -1,0 +1,981 @@
+diff --git a/.gitignore b/.gitignore
+index d75b066..e991786 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -22,3 +22,4 @@ __pycache__/
+ *.p12
+ *.pfx
+ *.key
++upstream/
+diff --git a/disc-manifest.json b/disc-manifest.json
+index 6cfb294..cb93ce1 100644
+--- a/disc-manifest.json
++++ b/disc-manifest.json
+@@ -1,13 +1,16 @@
+ {
+-  "title": "WWE 2K17",
+-  "title_id": "545408BA",
+-  "version": "0.0.0.1",
++  "title": "FIFA 17",
++  "title_id": "454109F4",
++  "version": "0.0.0.4",
+   "discs": {
+     "1": {
+-      "media_id": "4F44F525",
++      "media_id": "039335EA",
+       "executables": {
+-        "default.xex": "5bf7c6b184bb909a421d3cfa0febe231648b0d75477b7359bf81a53a2e63d3df"
++        "default.xex": "7e83db6e1d78f2abcb94d87503fd707e76a3b759c309327d2a71faaa8d0ff98c",
++        "cardsdllzf.xex.dll": "a20c7717d9829dc109e0b29c8c93beed5ccc7f685d937316898022b2b67a2419",
++        "dlc/dlc_powdll/dlc/powdll/powdllzf.xex.dll": "e70d68c7992de0b6781cdfdebc9e04b428857d24d564f53bccab7c3386dd36e5",
++        "dlc/dlc_footballcompeng/dlc/footballcompeng/footballcompengzf.xex.dll": "13a153d7a636712684747a00fddb6c9e1323c69249ed682a8a88a443fc1eb292"
+       }
+     }
+   }
+-}
++}
+\ No newline at end of file
+diff --git a/fifa17_manifest.toml b/fifa17_manifest.toml
+index a9bdb7d..6904161 100644
+--- a/fifa17_manifest.toml
++++ b/fifa17_manifest.toml
+@@ -1,7 +1,7 @@
+ template_dir = "templates"
+ 
+ [project]
+-name = "fifa19"
++name = "fifa17"
+ sdk_version = "0.13.1"
+ game_root = "input"
+ 
+@@ -13,17 +13,17 @@ out_directory_path = "generated/default"
+ [[modules]]
+ file_path = "input/cardsdllzf.xex.dll"
+ guest_path = 'game:\cardsdllzf.xex.dll'
+-project_name = "fifa19_cards"
++project_name = "fifa17_cards"
+ out_directory_path = "generated/cards"
+ 
+ [[modules]]
+ file_path = "input/dlc/dlc_powdll/dlc/powdll/powdllzf.xex.dll"
+ guest_path = 'game:\dlc\dlc_powdll\dlc\powdll\powdllzf.xex.dll'
+-project_name = "fifa19_pow"
++project_name = "fifa17_pow"
+ out_directory_path = "generated/pow"
+ 
+ [[modules]]
+ file_path = "input/dlc/dlc_footballcompeng/dlc/footballcompeng/footballcompengzf.xex.dll"
+ guest_path = 'game:\dlc\dlc_footballcompeng\dlc\footballcompeng\footballcompengzf.xex.dll'
+-project_name = "fifa19_compeng"
++project_name = "fifa17_compeng"
+ out_directory_path = "generated/compeng"
+diff --git a/ios-app/CMakeLists.txt b/ios-app/CMakeLists.txt
+index dadeb6a..62977b6 100644
+--- a/ios-app/CMakeLists.txt
++++ b/ios-app/CMakeLists.txt
+@@ -1,18 +1,18 @@
+ cmake_minimum_required(VERSION 3.25)
+ 
+-project(fifa19_ios LANGUAGES CXX OBJCXX)
++project(fifa17_ios LANGUAGES CXX OBJCXX)
+ add_subdirectory(../ios-cpu ios-cpu)
+ 
+ set(REXGLUE_IOS_SOURCE "" CACHE PATH "Patched ReXGlue 0.13.1 source tree")
+ set(REXGLUE_IOS_LIB_DIR "${REXGLUE_IOS_SOURCE}/out/ios-arm64"
+     CACHE PATH "Directory containing the Release iOS runtime libraries")
+-set(FIFA19_BUNDLE_IDENTIFIER "org.fifa19recomp.ios"
+-    CACHE STRING "Bundle identifier for the local FIFA 19 build")
++set(FIFA17_BUNDLE_IDENTIFIER "org.fifa17recomp.ios"
++    CACHE STRING "Bundle identifier for the local FIFA 17 build")
+ 
+-set(FIFA19_APP_ICON_ASSETS "${CMAKE_CURRENT_SOURCE_DIR}/../local/AppIcon.xcassets"
++set(FIFA17_APP_ICON_ASSETS "${CMAKE_CURRENT_SOURCE_DIR}/../local/AppIcon.xcassets"
+     CACHE PATH "Optional local asset catalog containing AppIcon")
+-if (IS_DIRECTORY "${FIFA19_APP_ICON_ASSETS}/AppIcon.appiconset")
+-  set(fifa19_icon_info [=[
++if (IS_DIRECTORY "${FIFA17_APP_ICON_ASSETS}/AppIcon.appiconset")
++  set(fifa17_icon_info [=[
+     <key>CFBundleIcons</key>
+     <dict>
+         <key>CFBundlePrimaryIcon</key>
+@@ -40,20 +40,25 @@ if (NOT EXISTS "${REXGLUE_IOS_SOURCE}/thirdparty/sdl3/include/SDL3/SDL_main.h")
+   message(FATAL_ERROR "Set REXGLUE_IOS_SOURCE to the patched ReXGlue checkout with submodules")
+ endif ()
+ 
+-add_executable(fifa19 MACOSX_BUNDLE main.mm game_overlay.mm game_settings.mm guest_hooks.mm)
+-set_target_properties(fifa19 PROPERTIES
++add_executable(fifa17 MACOSX_BUNDLE main.mm launcher.mm disc_image.mm port_settings.mm game_overlay.mm
++  game_settings.mm guest_hooks.mm
++  shader_store_sharing.mm)
++set_target_properties(fifa17 PROPERTIES
++  CXX_STANDARD 23 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF
+   MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/Info.plist.in"
+-  MACOSX_BUNDLE_GUI_IDENTIFIER "${FIFA19_BUNDLE_IDENTIFIER}"
++  MACOSX_BUNDLE_GUI_IDENTIFIER "${FIFA17_BUNDLE_IDENTIFIER}"
+   OBJCXX_STANDARD 23 OBJCXX_STANDARD_REQUIRED ON OBJCXX_EXTENSIONS OFF
+   XCODE_ATTRIBUTE_CODE_SIGN_ENTITLEMENTS "${CMAKE_CURRENT_SOURCE_DIR}/App.entitlements"
+   BUILD_WITH_INSTALL_RPATH ON INSTALL_RPATH "@executable_path/Frameworks")
+-target_include_directories(fifa19 PRIVATE
+-  "${REXGLUE_IOS_SOURCE}/include" "${REXGLUE_SDK}/include" "${FIFA19_GENERATED_DIR}"
++target_include_directories(fifa17 PRIVATE
++  "${REXGLUE_IOS_SOURCE}/include" "${REXGLUE_SDK}/include" "${FIFA17_GENERATED_DIR}"
++  "${CMAKE_CURRENT_SOURCE_DIR}/.."
+   "${REXGLUE_IOS_SOURCE}/thirdparty/sdl3/include")
+-target_compile_definitions(fifa19 PRIVATE REX_PHYSICAL_OFFSET_IN_CODE=1)
+-target_compile_options(fifa19 PRIVATE -fexperimental-library -fno-char8_t -fobjc-arc)
+-target_link_libraries(fifa19 PRIVATE fifa19_ios_cpu
+-  "-framework Foundation" "-framework UIKit" "-framework CoreGraphics")
++target_compile_definitions(fifa17 PRIVATE REX_PHYSICAL_OFFSET_IN_CODE=1)
++target_compile_options(fifa17 PRIVATE -fexperimental-library -fno-char8_t -fobjc-arc)
++target_link_libraries(fifa17 PRIVATE fifa17_ios_cpu
++  "-framework Foundation" "-framework UIKit" "-framework CoreGraphics"
++  "-framework UniformTypeIdentifiers" "-framework GameController" "-framework QuartzCore")
+ 
+ set(linked_libraries rexbase rexppc rexapp rexkernel rexxam rexxbdm SDL3.0 rexgpu-xenos-vulkan)
+ set(runtime_modules rexfilesystem rexhid rexapu rexui rexgpu rexapu-sdl3
+@@ -66,30 +71,30 @@ foreach (name IN LISTS linked_libraries runtime_modules)
+   endif ()
+   list(APPEND bundled_libraries "${library}")
+   if (name IN_LIST linked_libraries)
+-    target_link_libraries(fifa19 PRIVATE "${library}")
++    target_link_libraries(fifa17 PRIVATE "${library}")
+   endif ()
+ endforeach ()
+ 
+-add_library(fifa19_remoteio SHARED remoteio.mm)
+-set_target_properties(fifa19_remoteio PROPERTIES
++add_library(fifa17_remoteio SHARED remoteio.mm)
++set_target_properties(fifa17_remoteio PROPERTIES
+   OUTPUT_NAME rexapu-remoteio
+   BUILD_WITH_INSTALL_RPATH ON INSTALL_RPATH "@loader_path"
+   OBJCXX_STANDARD 23 OBJCXX_STANDARD_REQUIRED ON OBJCXX_EXTENSIONS OFF)
+-target_include_directories(fifa19_remoteio PRIVATE "${REXGLUE_SDK}/include")
+-target_compile_options(fifa19_remoteio PRIVATE -fexperimental-library -fno-char8_t -fobjc-arc)
+-target_link_libraries(fifa19_remoteio PRIVATE
++target_include_directories(fifa17_remoteio PRIVATE "${REXGLUE_SDK}/include")
++target_compile_options(fifa17_remoteio PRIVATE -fexperimental-library -fno-char8_t -fobjc-arc)
++target_link_libraries(fifa17_remoteio PRIVATE
+   "${REXGLUE_IOS_LIB_DIR}/librexbase.dylib" objc
+   "-framework Foundation" "-framework AVFoundation" "-framework AudioToolbox")
+-add_dependencies(fifa19 fifa19_remoteio)
++add_dependencies(fifa17 fifa17_remoteio)
+ 
+ # The three executables the game loads after start, each as its own library next to the runtime.
+ include("${REXGLUE_SDK}/lib/cmake/rexglue/rexglue_recomp_options.cmake")
+ rexglue_recomp_options(module_options module_optimized)
+-cmake_path(GET FIFA19_GENERATED_DIR PARENT_PATH generated_root)
++cmake_path(GET FIFA17_GENERATED_DIR PARENT_PATH generated_root)
+ set(module_folders cards pow compeng)
+ set(module_libraries cardsdllzf_xex powdllzf_xex footballcompengzf_xex)
+ foreach (folder library IN ZIP_LISTS module_folders module_libraries)
+-  set(target "fifa19_${library}")
++  set(target "fifa17_${library}")
+   include("${generated_root}/${folder}/sources.cmake")
+   add_library(${target} SHARED ${GENERATED_SOURCES})
+   set_target_properties(${target} PROPERTIES
+@@ -104,34 +109,49 @@ foreach (folder library IN ZIP_LISTS module_folders module_libraries)
+   foreach (name IN ITEMS rexxam rexkernel rexppc rexbase)
+     target_link_libraries(${target} PRIVATE "${REXGLUE_IOS_LIB_DIR}/lib${name}.dylib")
+   endforeach ()
+-  add_dependencies(fifa19 ${target})
++  add_dependencies(fifa17 ${target})
+   list(APPEND bundled_libraries "$<TARGET_FILE:${target}>")
+ endforeach ()
+ 
+-set(FIFA19_METAL_DRIVER "" CACHE FILEPATH "librexgpu-xenos-metal.dylib built by metal-driver/build-ios.sh")
+-if (FIFA19_METAL_DRIVER)
+-  if (NOT EXISTS "${FIFA19_METAL_DRIVER}")
+-    message(FATAL_ERROR "Missing Metal driver ${FIFA19_METAL_DRIVER}")
++set(FIFA17_METAL_DRIVER "" CACHE FILEPATH "librexgpu-xenos-metal.dylib built by metal-driver/build-ios.sh")
++if (FIFA17_METAL_DRIVER)
++  if (NOT EXISTS "${FIFA17_METAL_DRIVER}")
++    message(FATAL_ERROR "Missing Metal driver ${FIFA17_METAL_DRIVER}")
+   endif ()
+-  list(APPEND bundled_libraries "${FIFA19_METAL_DRIVER}")
++  list(APPEND bundled_libraries "${FIFA17_METAL_DRIVER}")
+ endif ()
+-list(APPEND bundled_libraries "$<TARGET_FILE:fifa19_remoteio>")
++list(APPEND bundled_libraries "$<TARGET_FILE:fifa17_remoteio>")
+ 
+-set_property(TARGET fifa19 APPEND PROPERTY LINK_DEPENDS "${bundled_libraries}")
+-add_custom_command(TARGET fifa19 POST_BUILD
+-  COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_BUNDLE_DIR:fifa19>/Frameworks"
++set_property(TARGET fifa17 APPEND PROPERTY LINK_DEPENDS "${bundled_libraries}")
++add_custom_command(TARGET fifa17 POST_BUILD
++  COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_BUNDLE_DIR:fifa17>/Frameworks"
+   COMMAND ${CMAKE_COMMAND} -E copy_if_different ${bundled_libraries}
+-          "$<TARGET_BUNDLE_DIR:fifa19>/Frameworks"
++          "$<TARGET_BUNDLE_DIR:fifa17>/Frameworks"
+   VERBATIM)
+ 
+-if (fifa19_icon_info)
+-  file(GLOB_RECURSE icon_files CONFIGURE_DEPENDS "${FIFA19_APP_ICON_ASSETS}/*")
+-  set_property(TARGET fifa19 APPEND PROPERTY LINK_DEPENDS "${icon_files}")
+-  add_custom_command(TARGET fifa19 POST_BUILD
+-    COMMAND xcrun actool --compile "$<TARGET_BUNDLE_DIR:fifa19>"
++# The shader store recorded while playing (local/shader-store, made with
++# tools/merge_shader_store.py), shipped in the app and installed at launch by shader_store_seed.h.
++# It holds game microcode, so it stays in the private local folder.
++set(FIFA17_SHADER_STORE "${CMAKE_CURRENT_SOURCE_DIR}/../local/shader-store"
++    CACHE PATH "Optional folder of recorded shader store files to ship in the app")
++file(GLOB store_files CONFIGURE_DEPENDS "${FIFA17_SHADER_STORE}/*.xsh" "${FIFA17_SHADER_STORE}/*.xpso")
++if (store_files)
++  set_property(TARGET fifa17 APPEND PROPERTY LINK_DEPENDS "${store_files}")
++  add_custom_command(TARGET fifa17 POST_BUILD
++    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_BUNDLE_DIR:fifa17>/shader-store"
++    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${store_files}
++            "$<TARGET_BUNDLE_DIR:fifa17>/shader-store"
++    VERBATIM)
++endif ()
++
++if (fifa17_icon_info)
++  file(GLOB_RECURSE icon_files CONFIGURE_DEPENDS "${FIFA17_APP_ICON_ASSETS}/*")
++  set_property(TARGET fifa17 APPEND PROPERTY LINK_DEPENDS "${icon_files}")
++  add_custom_command(TARGET fifa17 POST_BUILD
++    COMMAND xcrun actool --compile "$<TARGET_BUNDLE_DIR:fifa17>"
+             --platform iphoneos --minimum-deployment-target "${CMAKE_OSX_DEPLOYMENT_TARGET}"
+             --target-device iphone --target-device ipad --app-icon AppIcon
+             --output-partial-info-plist "${CMAKE_CURRENT_BINARY_DIR}/AppIcon-info.plist"
+-            "${FIFA19_APP_ICON_ASSETS}"
++            "${FIFA17_APP_ICON_ASSETS}"
+     VERBATIM)
+ endif()
+diff --git a/ios-app/Info.plist.in b/ios-app/Info.plist.in
+index 9bb3fd6..cd5de46 100644
+--- a/ios-app/Info.plist.in
++++ b/ios-app/Info.plist.in
+@@ -5,10 +5,10 @@
+     <key>CFBundleDevelopmentRegion</key>
+     <string>en</string>
+     <key>CFBundleDisplayName</key>
+-    <string>WWE 2K17</string>
++    <string>FIFA 17</string>
+     <key>CFBundleName</key>
+-    <string>WWE 2K17</string>
+-${wwe2k17_icon_info}
++    <string>FIFA 17</string>
++${fifa17_icon_info}
+     <key>CFBundleExecutable</key>
+     <string>${MACOSX_BUNDLE_EXECUTABLE_NAME}</string>
+     <key>CFBundleIdentifier</key>
+@@ -32,6 +32,8 @@ ${wwe2k17_icon_info}
+     <true/>
+     <key>LSSupportsOpeningDocumentsInPlace</key>
+     <true/>
++    <key>UIUserInterfaceStyle</key>
++    <string>Dark</string>
+     <key>UILaunchScreen</key>
+     <dict/>
+     <key>UISupportedInterfaceOrientations</key>
+diff --git a/ios-app/game_overlay.mm b/ios-app/game_overlay.mm
+index 5056045..95263e2 100644
+--- a/ios-app/game_overlay.mm
++++ b/ios-app/game_overlay.mm
+@@ -1,5 +1,7 @@
++#import <QuartzCore/QuartzCore.h>
+ #import "game_overlay.h"
+ #import "game_settings.h"
++#import "port_settings.h"
+ 
+ #include <algorithm>
+ #include <chrono>
+@@ -194,6 +196,7 @@ NSString* ThermalLabel(NSProcessInfoThermalState state) {
+   GameStick* _move;
+   GameStick* _aim;
+   NSMutableDictionary<NSNumber*, UIButton*>* _buttons;
++  NSMutableDictionary<NSNumber*, NSNumber*>* _pressTimes;
+   Clock::time_point _lastGamepadCheck;
+   Clock::time_point _lastSample;
+   double _lastCpu;
+@@ -252,7 +255,10 @@ NSString* ThermalLabel(NSProcessInfoThermalState state) {
+     [self addSubview:_prebuildScreen];
+ 
+     _controls = [UIView new];
++    _controls.alpha = port_settings::TouchOpacity();
+     [self addSubview:_controls];
++    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(touchControlsChanged)
++                                                name:port_settings::kTouchControlsChanged object:nil];
+ 
+     _displayMode = [[UISegmentedControl alloc] initWithItems:@[@"Fit", @"Fill"]];
+     _displayMode.accessibilityLabel = @"Display mode";
+@@ -272,6 +278,7 @@ NSString* ThermalLabel(NSProcessInfoThermalState state) {
+     [self updateDisplayMode];
+ 
+     _buttons = [NSMutableDictionary new];
++    _pressTimes = [NSMutableDictionary new];
+     [self addButton:@"A" action:SDL_GAMEPAD_BUTTON_SOUTH color:UIColor.systemGreenColor];
+     [self addButton:@"B" action:SDL_GAMEPAD_BUTTON_EAST color:UIColor.systemRedColor];
+     [self addButton:@"X" action:SDL_GAMEPAD_BUTTON_WEST color:UIColor.systemBlueColor];
+@@ -371,6 +378,11 @@ NSString* ThermalLabel(NSProcessInfoThermalState state) {
+   [self addSubview:_settingsPanel];
+ }
+ 
++- (void)touchControlsChanged {
++  _controls.alpha = port_settings::TouchOpacity();
++  [self setNeedsLayout];
++}
++
+ - (void)closeSettings {
+   [_settingsPanel removeFromSuperview];
+   _settingsPanel = nil;
+@@ -396,9 +408,11 @@ NSString* ThermalLabel(NSProcessInfoThermalState state) {
+   const CGFloat top = CGRectGetMinY(safe) + 8;
+   const CGFloat bottom = CGRectGetMaxY(safe) - bottomInset;
+   const CGFloat center = CGRectGetMidX(safe);
+-  const CGFloat scale = std::clamp(CGRectGetHeight(safe) / 380.0, 0.82, 1.13);
++  const CGFloat size = port_settings::TouchSize();
++  const CGFloat fit = std::clamp(CGRectGetHeight(safe) / 380.0, 0.82, 1.13);
++  const CGFloat scale = fit * size;
+   const CGFloat stickSize = 106 * scale;
+-  const CGFloat key = std::max(44.0, 46 * scale);
++  const CGFloat key = std::max(44.0, 46 * fit) * size;
+   const CGFloat step = key + 5;
+   const CGFloat gap = 12 * scale;
+   const CGFloat toolbarRight = CGRectGetMaxX(safe) - 8;
+@@ -641,12 +655,31 @@ NSString* ThermalLabel(NSProcessInfoThermalState state) {
+     return;
+   }
+   button.backgroundColor = [UIColor colorWithWhite:0.44 alpha:0.72];
++  _pressTimes[@(button.tag)] = @(CACurrentMediaTime());
+   [self setAction:button.tag pressed:YES];
+ }
+ 
++// The game reads the pad once a frame, so a very quick tap could fall between two reads. Every
++// press lasts at least this long.
+ - (void)released:(UIButton*)button {
++  constexpr double kShortestPress = 0.06;
+   button.backgroundColor = [UIColor colorWithWhite:0.06 alpha:0.42];
+-  [self setAction:button.tag pressed:NO];
++  const NSInteger action = button.tag;
++  NSNumber* pressed = _pressTimes[@(action)];
++  const double left = pressed ? kShortestPress - (CACurrentMediaTime() - pressed.doubleValue) : 0;
++  if (left <= 0) {
++    [self setAction:action pressed:NO];
++    return;
++  }
++  __weak GameOverlay* weakOverlay = self;
++  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, int64_t(left * NSEC_PER_SEC)),
++                 dispatch_get_main_queue(), ^{
++    GameOverlay* overlay = weakOverlay;
++    // Pressed again meanwhile: that press has its own release.
++    if (overlay && [overlay->_pressTimes[@(action)] isEqual:pressed]) {
++      [overlay setAction:action pressed:NO];
++    }
++  });
+ }
+ 
+ - (void)clearControls {
+@@ -663,7 +696,7 @@ NSString* ThermalLabel(NSProcessInfoThermalState state) {
+   description.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+   description.naxes = SDL_GAMEPAD_AXIS_COUNT;
+   description.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
+-  description.name = "WWE 2K17 Touch Gamepad";
++  description.name = "FIFA 17 Touch Gamepad";
+   _virtualID = SDL_AttachVirtualJoystick(&description);
+   if (_virtualID) {
+     _stick = SDL_OpenJoystick(_virtualID);
+@@ -675,7 +708,7 @@ NSString* ThermalLabel(NSProcessInfoThermalState state) {
+   }
+   [self clearControls];
+   SDL_UpdateJoysticks();
+-  NSLog(@"WWE 2K17 touch gamepad connected");
++  NSLog(@"FIFA 17 touch gamepad connected");
+ }
+ 
+ - (void)disconnectTouchGamepad {
+diff --git a/ios-app/game_settings.h b/ios-app/game_settings.h
+index a74191a..1ad9c07 100644
+--- a/ios-app/game_settings.h
++++ b/ios-app/game_settings.h
+@@ -5,5 +5,4 @@
+ #include <string>
+ #include <vector>
+ 
+-void AppendGraphicsPreferences(std::vector<std::string>& arguments);
+ UIView* CreateGameSettingsPanel(BOOL showHUD, void (^setHUDVisible)(BOOL), void (^close)(void));
+diff --git a/ios-app/game_settings.mm b/ios-app/game_settings.mm
+index ce038f3..95b2cf7 100644
+--- a/ios-app/game_settings.mm
++++ b/ios-app/game_settings.mm
+@@ -1,132 +1,13 @@
+-#import "background_shaders.h"
+ #import "game_settings.h"
++#import "port_settings.h"
+ #import "shader_store_sharing.h"
+ 
+-#include "../renderer_options.h"
+-
+ #include <algorithm>
+-#include <span>
+-#include <string_view>
++#include <iterator>
+ 
+ #include <rex/chrono.h>
+ #include <rex/settings_registry.h>
+ 
+-namespace {
+-struct Choice {
+-  const char* title;
+-  const char* value;
+-};
+-
+-struct GraphicsOption {
+-  const char* title;
+-  const char* setting;
+-  const char* pairedSetting;
+-  std::span<const Choice> choices;
+-  bool restart;
+-};
+-
+-constexpr Choice kResolution[] = {{"1×", "1"}, {"2×", "2"}};
+-constexpr Choice kAntialiasing[] = {{"Off", "none"}, {"FXAA", "fxaa"}};
+-constexpr Choice kFrameRate[] = {{"Unlimited", "0"}, {"30 FPS", "30"}, {"60 FPS", "60"}};
+-constexpr Choice kReadback[] = {{"Off", "none"}, {"Fast", "fast"}, {"Full", "full"}};
+-constexpr Choice kTextureCompatibility[] = {{"Off", "false"}, {"On", "true"}};
+-constexpr Choice kTextureFiltering[] = {{"Game", "-1"}, {"Off", "0"}, {"2×", "2"}, {"4×", "3"}};
+-constexpr Choice kCommandBatching[] = {{"Off", "true"}, {"On", "false"}};
+-constexpr Choice kDisplayDensity[] = {{"Reduced", "false"}, {"Native", "true"}};
+-constexpr Choice kGammaTarget[] = {{"sRGB", "false"}, {"16-bit", "true"}};
+-constexpr GraphicsOption kGraphicsOptions[] = {
+-    {"Frame Rate Limit", "gpu.frame_limit", nullptr, kFrameRate, false},
+-    {"GPU Readback", "gpu.xenos.readback_resolve", nullptr, kReadback, false},
+-    {"Texture Fetch Compatibility", "gpu.xenos.allow_invalid_fetch_constants", nullptr,
+-     kTextureCompatibility, false},
+-    {"Anisotropic Filtering", "gpu.anisotropic_override", nullptr, kTextureFiltering, false},
+-    {"GPU Command Batching", "gpu.vulkan.submit_on_primary_buffer_end", nullptr, kCommandBatching, false},
+-    {"Display Output (Next Launch)", "ui.sdl.high_pixel_density", nullptr, kDisplayDensity, true},
+-    {"Gamma Target (Next Launch)", "gpu.xenos.gamma_render_target_as_unorm16", nullptr, kGammaTarget, true},
+-    {"Render Resolution (Next Launch)", "gpu.resolution_scale_x", "gpu.resolution_scale_y",
+-     kResolution, true},
+-    {"Antialiasing (Next Launch)", "gpu.xenos.swap_post_effect", nullptr, kAntialiasing, true},
+-};
+-
+-NSString* SettingKey(const GraphicsOption& option) {
+-  return [@"ReXGlue." stringByAppendingString:[NSString stringWithUTF8String:option.setting]];
+-}
+-
+-const Choice* SavedChoice(const GraphicsOption& option) {
+-  NSString* stored = [NSUserDefaults.standardUserDefaults stringForKey:SettingKey(option)];
+-  if (!stored) {
+-    return nullptr;
+-  }
+-  const std::string_view value(stored.UTF8String);
+-  const auto match = std::ranges::find_if(option.choices,
+-      [value](const Choice& choice) { return choice.value == value; });
+-  return match == option.choices.end() ? nullptr : &*match;
+-}
+-}  // namespace
+-
+-void AppendGraphicsPreferences(std::vector<std::string>& arguments) {
+-  for (const GraphicsOption& option : kGraphicsOptions) {
+-    if (const Choice* choice = SavedChoice(option)) {
+-      arguments.emplace_back(std::string("--") + option.setting + "=" + choice->value);
+-      if (option.pairedSetting) {
+-        arguments.emplace_back(std::string("--") + option.pairedSetting + "=" + choice->value);
+-      }
+-    }
+-  }
+-}
+-
+-namespace {
+-void AddSettingRow(UIStackView* rows, NSString* title, UIControl* control) {
+-  UILabel* label = [UILabel new];
+-  label.text = title;
+-  label.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
+-  label.textColor = UIColor.labelColor;
+-  label.numberOfLines = 0;
+-  [control setContentCompressionResistancePriority:UILayoutPriorityRequired
+-                                            forAxis:UILayoutConstraintAxisHorizontal];
+-  UIStackView* row = [[UIStackView alloc] initWithArrangedSubviews:@[label, control]];
+-  row.spacing = 12;
+-  row.alignment = UIStackViewAlignmentCenter;
+-  [row.heightAnchor constraintGreaterThanOrEqualToConstant:44].active = YES;
+-  [rows addArrangedSubview:row];
+-  control.accessibilityLabel = title;
+-}
+-
+-UISegmentedControl* GraphicsControl(const GraphicsOption& option, std::string_view selected) {
+-  NSMutableArray<NSString*>* labels = [NSMutableArray array];
+-  NSInteger selection = UISegmentedControlNoSegment;
+-  for (const Choice& choice : option.choices) {
+-    if (selected == choice.value) {
+-      selection = labels.count;
+-    }
+-    [labels addObject:[NSString stringWithUTF8String:choice.title]];
+-  }
+-  UISegmentedControl* segments = [[UISegmentedControl alloc] initWithItems:labels];
+-  segments.selectedSegmentIndex = selection;
+-  [segments addAction:[UIAction actionWithHandler:^(UIAction* action) {
+-    auto* control = (UISegmentedControl*)action.sender;
+-    const auto index = control.selectedSegmentIndex;
+-    if (index == UISegmentedControlNoSegment || static_cast<size_t>(index) >= option.choices.size()) {
+-      return;
+-    }
+-    const Choice& choice = option.choices[index];
+-    auto& registry = rex::GetSettingsRegistry();
+-    if (option.restart || registry.SetText(option.setting, choice.value)) {
+-      [NSUserDefaults.standardUserDefaults setObject:[NSString stringWithUTF8String:choice.value]
+-                                             forKey:SettingKey(option)];
+-      return;
+-    }
+-    const auto setting = registry.Find(option.setting);
+-    const std::string active = setting ? (*setting)->GetText() : "";
+-    const auto match = std::ranges::find_if(option.choices,
+-        [&active](const Choice& item) { return active == item.value; });
+-    control.selectedSegmentIndex = match == option.choices.end()
+-        ? UISegmentedControlNoSegment : std::distance(option.choices.begin(), match);
+-  }] forControlEvents:UIControlEventValueChanged];
+-  return segments;
+-}
+-}  // namespace
+-
+ UIView* CreateGameSettingsPanel(BOOL showHUD, void (^setHUDVisible)(BOOL), void (^close)(void)) {
+   UIView* backdrop = [UIView new];
+   backdrop.backgroundColor = [UIColor colorWithWhite:0 alpha:0.55];
+@@ -191,31 +72,25 @@ UIView* CreateGameSettingsPanel(BOOL showHUD, void (^setHUDVisible)(BOOL), void
+     [rows.widthAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.widthAnchor],
+   ]];
+ 
+-  auto& registry = rex::GetSettingsRegistry();
+-  for (const GraphicsOption& option : kGraphicsOptions) {
+-    const auto setting = registry.Find(option.setting);
+-    if (!setting) {
+-      continue;
++  const auto add = [rows](NSString* section, NSArray<UIView*>* views) {
++    UILabel* heading = [UILabel new];
++    heading.text = section;
++    heading.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
++    heading.accessibilityTraits |= UIAccessibilityTraitHeader;
++    [rows addArrangedSubview:heading];
++    for (UIView* view in views) {
++      [rows addArrangedSubview:view];
+     }
+-    const Choice* saved = option.restart ? SavedChoice(option) : nullptr;
+-    const std::string selected = saved ? saved->value : (*setting)->GetText();
+-    AddSettingRow(rows, [NSString stringWithUTF8String:option.title], GraphicsControl(option, selected));
+-  }
++    [rows setCustomSpacing:18 afterView:rows.arrangedSubviews.lastObject];
++  };
++  add(@"Controller", port_settings::ControllerRows(YES));
++  add(@"Graphics", port_settings::GraphicsRows(YES));
+ 
+-  AddSettingRow(rows, @"Background shader compilation",
+-                background_shaders::Control(wwe2k17::kBackgroundByDefault));
+-  [rows addArrangedSubview:background_shaders::Help()];
+-
+-  UISwitch* hud = [UISwitch new];
+-  hud.on = showHUD;
+-  [hud addAction:[UIAction actionWithHandler:^(UIAction* action) {
+-    setHUDVisible(((UISwitch*)action.sender).isOn);
+-  }] forControlEvents:UIControlEventValueChanged];
+-  AddSettingRow(rows, @"Performance HUD", hud);
++  UIView* hud = port_settings::SwitchRow(@"Performance HUD", nil, showHUD, setHUDVisible);
+ 
+   static constexpr double speeds[] = {0.5, 1.0, 2.0};
+   UISegmentedControl* speed = [[UISegmentedControl alloc] initWithItems:@[@"½×", @"1×", @"2×"]];
+-  const auto scaling = registry.Find("clock.no_scaling");
++  const auto scaling = rex::GetSettingsRegistry().Find("clock.no_scaling");
+   speed.enabled = scaling && (*scaling)->GetText() == "false";
+   const auto current = rex::Clock::GetGuestTimeScalar();
+   const auto index = std::ranges::find(speeds, current);
+@@ -226,7 +101,6 @@ UIView* CreateGameSettingsPanel(BOOL showHUD, void (^setHUDVisible)(BOOL), void
+       rex::Clock::SetGuestTimeScalar(speeds[index]);
+     }
+   }] forControlEvents:UIControlEventValueChanged];
+-  AddSettingRow(rows, @"Game Speed (Cheat)", speed);
+-  [rows addArrangedSubview:CreateShaderStoreRow()];
++  add(@"Extras", @[ hud, port_settings::Row(@"Game speed", nil, speed), CreateShaderStoreRow() ]);
+   return backdrop;
+ }
+diff --git a/ios-app/guest_hooks.mm b/ios-app/guest_hooks.mm
+index 084aa60..c40f819 100644
+--- a/ios-app/guest_hooks.mm
++++ b/ios-app/guest_hooks.mm
+@@ -2,16 +2,29 @@
+ 
+ #import <UIKit/UIKit.h>
+ 
++#include <unistd.h>
++
+ #include <atomic>
++#include <cstdlib>
+ 
+ // The runtime's GPU code looks this flag up by name and stops submitting while it is set. iOS
+ // rejects GPU work from an app that is not in the foreground, and the Vulkan device is lost.
+ extern "C" __attribute__((used, visibility("default"))) std::atomic<int> rex_host_gpu_paused{0};
+ 
++// The game's threads run until the process ends. exit() would destroy the Metal driver and its
++// locks under them, which ends every quit in a crash report, so leave before that cleanup.
++static void LeaveNow() { _exit(0); }
++
+ __attribute__((constructor)) static void ObserveAppActivity() {
+   NSNotificationCenter* center = NSNotificationCenter.defaultCenter;
+   [center addObserverForName:UIApplicationWillResignActiveNotification object:nil queue:nil
+-                  usingBlock:^(NSNotification*) { rex_host_gpu_paused.store(1); }];
++                  usingBlock:^(NSNotification*) {
++    rex_host_gpu_paused.store(1);
++    // Handlers run newest first. Registering here, each time, puts this one before the driver's.
++    std::atexit(LeaveNow);
++  }];
++  [center addObserverForName:UIApplicationWillTerminateNotification object:nil queue:nil
++                  usingBlock:^(NSNotification*) { LeaveNow(); }];
+   [center addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:nil
+                   usingBlock:^(NSNotification*) { rex_host_gpu_paused.store(0); }];
+ }
+diff --git a/ios-app/main.mm b/ios-app/main.mm
+index 93ab3ba..6a7ad4a 100644
+--- a/ios-app/main.mm
++++ b/ios-app/main.mm
+@@ -13,11 +13,12 @@
+ #include <rex/logging/log_category.h>
+ #include <rex/ui/ui_system.h>
+ 
+-#include "wwe2k17_init.h"
++#include "fifa17_init.h"
+ #include "renderer_options.h"
+ #include "shader_store_seed.h"
+ #include "game_overlay.h"
+-#include "game_settings.h"
++#include "launcher.h"
++#include "port_settings.h"
+ 
+ #include <SDL3/SDL_hints.h>
+ #include <SDL3/SDL_main.h>
+@@ -27,10 +28,10 @@ namespace {
+ // What installing the shipped shader store did, logged once logging is up.
+ std::vector<std::string> g_shader_store_seeding;
+ 
+-class Wwe2k17App final : public rex::app::TitleApp {
++class Fifa17App final : public rex::app::TitleApp {
+  public:
+-  Wwe2k17App() : TitleApp("wwe2k17", kPPCImageConfig) {
+-    wwe2k17::ConfigureShaders(background_shaders::Enabled(wwe2k17::kBackgroundByDefault));
++  Fifa17App() : TitleApp("fifa17", kPPCImageConfig) {
++    fifa17::ConfigureShaders(background_shaders::Enabled(fifa17::kBackgroundByDefault));
+   }
+ 
+  protected:
+@@ -43,11 +44,11 @@ class Wwe2k17App final : public rex::app::TitleApp {
+ };
+ 
+ // The direct Metal driver when the app bundles it, otherwise Vulkan on MoltenVK. Setting
+-// WWE2K17_GPU=vulkan in the environment selects Vulkan either way.
++// FIFA17_GPU=vulkan in the environment selects Vulkan either way.
+ void AppendGraphicsDriver(std::vector<std::string>& settings) {
+   NSString* metal = [NSBundle.mainBundle.privateFrameworksPath
+       stringByAppendingPathComponent:@"librexgpu-xenos-metal.dylib"];
+-  const char* choice = std::getenv("WWE2K17_GPU");
++  const char* choice = std::getenv("FIFA17_GPU");
+   const bool vulkan = choice && std::string(choice) == "vulkan";
+   if (!vulkan && [NSFileManager.defaultManager fileExistsAtPath:metal]) {
+     settings.emplace_back("--gpu.driver=metal");
+@@ -70,14 +71,17 @@ int main(int argc, char** argv) {
+                                                             inDomains:NSUserDomainMask].firstObject;
+     const char* path = documents.fileSystemRepresentation;
+     if (!path) {
+-      NSLog(@"WWE 2K17 could not find the app's Documents directory.");
++      NSLog(@"FIFA 17 could not find the app's Documents directory.");
+       return 1;
+     }
+ 
+     const std::string root(path);
++    // The launcher comes first: the game starts when the player taps Play, with a checked disc.
++    NSURL* disc = RunLauncher(documents);
++    port_settings::ApplyRendererOptions();
+     std::vector<std::string> settings{
+         "--app.root=" + root,
+-        "--title.game_root=" + root + "/WWE 2K17.iso",
++        "--title.game_root=" + std::string(disc.fileSystemRepresentation),
+         "--ui.sdl.high_pixel_density=false",
+         "--apu.driver=remoteio",
+         "--hid.shared_pads=true",
+@@ -86,7 +90,7 @@ int main(int argc, char** argv) {
+         "--kernel.headless=true",
+     };
+     AppendGraphicsDriver(settings);
+-    AppendGraphicsPreferences(settings);
++    port_settings::AppendArguments(settings);
+     for (int i = 1; i < argc; ++i) {
+       settings.emplace_back(argv[i]);
+     }
+@@ -99,7 +103,10 @@ int main(int argc, char** argv) {
+                                     .count()));
+     }
+     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
+-    Wwe2k17App game;
++    // SDL drops pad input while its window has no keyboard focus, which would leave the touch buttons
++    // dead. The overlay releases everything itself when the app stops being active.
++    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
++    Fifa17App game;
+     if (game.Init(rex::CLIArgList::Parse(settings))) {
+       GameOverlay* overlay = nil;
+       if (const auto window = game.GetUI().GetNativeWindow();
+diff --git a/ios-cpu/CMakeLists.txt b/ios-cpu/CMakeLists.txt
+index a9e8619..0a134b2 100644
+--- a/ios-cpu/CMakeLists.txt
++++ b/ios-cpu/CMakeLists.txt
+@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.25)
+ 
+ # The device toolchain can probe the compiler without linking an app.
+ set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
+-project(wwe2k17_ios_cpu LANGUAGES CXX)
++project(fifa17_ios_cpu LANGUAGES CXX)
+ 
+ if (NOT CMAKE_SYSTEM_NAME STREQUAL "iOS"
+     OR NOT CMAKE_OSX_SYSROOT MATCHES "(^iphoneos$|/iPhoneOS[^/]*\\.sdk/?$)"
+@@ -11,32 +11,32 @@ if (NOT CMAKE_SYSTEM_NAME STREQUAL "iOS"
+ endif ()
+ 
+ set(REXGLUE_SDK "" CACHE PATH "ReXGlue 0.13.1 SDK root")
+-set(WWE2K17_GENERATED_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../local/generated/default"
+-    CACHE PATH "Directory containing generated WWE 2K17 C++")
++set(FIFA17_GENERATED_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../local/generated/default"
++    CACHE PATH "Directory containing generated FIFA 17 C++")
+ 
+ if (NOT EXISTS "${REXGLUE_SDK}/include/rex/ppc/context.h")
+   message(FATAL_ERROR "Set REXGLUE_SDK to the extracted ReXGlue 0.13.1 SDK")
+ endif ()
+-if (NOT EXISTS "${WWE2K17_GENERATED_DIR}/sources.cmake")
++if (NOT EXISTS "${FIFA17_GENERATED_DIR}/sources.cmake")
+   message(FATAL_ERROR "Run rexglue codegen before configuring this target")
+ endif ()
+ 
+-include("${WWE2K17_GENERATED_DIR}/sources.cmake")
+-if (NOT GENERATED_PREFIX STREQUAL "wwe2k17" OR NOT GENERATED_SOURCES)
+-  message(FATAL_ERROR "Expected the source list from the WWE 2K17 manifest")
++include("${FIFA17_GENERATED_DIR}/sources.cmake")
++if (NOT GENERATED_PREFIX STREQUAL "fifa17" OR NOT GENERATED_SOURCES)
++  message(FATAL_ERROR "Expected the source list from the FIFA 17 manifest")
+ endif ()
+ 
+ # Keep the generated exports available to the eventual iOS host linker.
+-add_library(wwe2k17_ios_cpu OBJECT ${GENERATED_SOURCES})
+-set_target_properties(wwe2k17_ios_cpu PROPERTIES
++add_library(fifa17_ios_cpu OBJECT ${GENERATED_SOURCES})
++set_target_properties(fifa17_ios_cpu PROPERTIES
+   CXX_STANDARD 23 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+-target_include_directories(wwe2k17_ios_cpu PRIVATE
+-  "${REXGLUE_SDK}/include" "${WWE2K17_GENERATED_DIR}")
++target_include_directories(fifa17_ios_cpu PRIVATE
++  "${REXGLUE_SDK}/include" "${FIFA17_GENERATED_DIR}")
+ # Match the mac-arm64 SDK's generated memory addressing ABI.
+-target_compile_definitions(wwe2k17_ios_cpu PRIVATE REX_PHYSICAL_OFFSET_IN_CODE=1)
++target_compile_definitions(fifa17_ios_cpu PRIVATE REX_PHYSICAL_OFFSET_IN_CODE=1)
+ include("${REXGLUE_SDK}/lib/cmake/rexglue/rexglue_recomp_options.cmake")
+ rexglue_recomp_options(recomp_options recomp_optimized)
+-target_compile_options(wwe2k17_ios_cpu PRIVATE
++target_compile_options(fifa17_ios_cpu PRIVATE
+   ${recomp_options} -fno-char8_t -fno-strict-aliasing)
+-target_precompile_headers(wwe2k17_ios_cpu PRIVATE
+-  "${WWE2K17_GENERATED_DIR}/wwe2k17_pch.h")
++target_precompile_headers(fifa17_ios_cpu PRIVATE
++  "${FIFA17_GENERATED_DIR}/fifa17_pch.h")
+diff --git a/mac-app/CMakeLists.txt b/mac-app/CMakeLists.txt
+index e08804c..25fe713 100644
+--- a/mac-app/CMakeLists.txt
++++ b/mac-app/CMakeLists.txt
+@@ -2,15 +2,15 @@
+ # staging directory, next to the manifest and generated code, and that directory is the source tree.
+ 
+ cmake_minimum_required(VERSION 3.25)
+-project(wwe2k17 LANGUAGES CXX)
++project(fifa17 LANGUAGES CXX)
+ 
+ set(CMAKE_CXX_STANDARD 23)
+ set(CMAKE_CXX_STANDARD_REQUIRED ON)
+ 
+ find_package(rexglue 0.13.1 REQUIRED CONFIG)
+-rexglue_project(wwe2k17 OUTPUT_DIR generated/default)
++rexglue_project(fifa17 OUTPUT_DIR generated/default)
+ 
+-add_executable(wwe2k17 src/main.cpp src/game_fixes.cpp src/input_script.cpp)
+-rexglue_setup_target(wwe2k17)
++add_executable(fifa17 src/main.cpp src/input_script.cpp)
++rexglue_setup_target(fifa17)
+ # input_script.cpp drives a virtual SDL gamepad; SDL3 comes with the SDK.
+-target_link_libraries(wwe2k17 PRIVATE "${rexglue_DIR}/../../libSDL3.dylib")
++target_link_libraries(fifa17 PRIVATE "${rexglue_DIR}/../../libSDL3.dylib")
+diff --git a/mac-app/input_script.cpp b/mac-app/input_script.cpp
+index 5339a77..0cc91b7 100644
+--- a/mac-app/input_script.cpp
++++ b/mac-app/input_script.cpp
+@@ -1,7 +1,7 @@
+ // Scripted gamepad for the macOS test build.
+ //
+ // Key presses posted to the window need it focused, and other programs (or other test sessions)
+-// can take the focus between a check and a press. When the environment variable WWE2K17_INPUT
++// can take the focus between a check and a press. When the environment variable FIFA17_INPUT
+ // names a file, this attaches a virtual SDL gamepad instead and plays the file: every 50 ms it
+ // takes the file's lines and deletes it. One command per line:
+ //
+@@ -129,7 +129,7 @@ void Play(SDL_Joystick* pad, const std::string& script) {
+ }  // namespace
+ 
+ void StartInputScript() {
+-  const char* file = std::getenv("WWE2K17_INPUT");
++  const char* file = std::getenv("FIFA17_INPUT");
+   if (!file || !*file) {
+     return;
+   }
+@@ -139,7 +139,7 @@ void StartInputScript() {
+   description.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+   description.naxes = SDL_GAMEPAD_AXIS_COUNT;
+   description.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
+-  description.name = "WWE 2K17 Script Gamepad";
++  description.name = "FIFA 17 Script Gamepad";
+   const SDL_JoystickID id = SDL_AttachVirtualJoystick(&description);
+   SDL_Joystick* pad = id ? SDL_OpenJoystick(id) : nullptr;
+   if (!pad) {
+diff --git a/mac-app/main.cpp b/mac-app/main.cpp
+index 45e1c03..107b028 100644
+--- a/mac-app/main.cpp
++++ b/mac-app/main.cpp
+@@ -2,17 +2,17 @@
+ 
+ #include <rex/app/title_app.h>
+ 
+-#include "generated/default/wwe2k17_init.h"
++#include "generated/default/fifa17_init.h"
+ #include "renderer_options.h"
+ 
+ void StartInputScript();  // input_script.cpp
+ 
+-class Wwe2k17App : public rex::app::TitleApp {
++class Fifa17App : public rex::app::TitleApp {
+  public:
+-  Wwe2k17App() : TitleApp("wwe2k17", kPPCImageConfig) {
+-    // WWE2K17_BACKGROUND_SHADERS=1 or 0 stands for the switch in the iOS app's settings.
+-    const char* background = std::getenv("WWE2K17_BACKGROUND_SHADERS");
+-    wwe2k17::ConfigureShaders(background ? *background == '1' : wwe2k17::kBackgroundByDefault);
++  Fifa17App() : TitleApp("fifa17", kPPCImageConfig) {
++    // FIFA17_BACKGROUND_SHADERS=1 or 0 stands for the switch in the iOS app's settings.
++    const char* background = std::getenv("FIFA17_BACKGROUND_SHADERS");
++    fifa17::ConfigureShaders(background ? *background == '1' : fifa17::kBackgroundByDefault);
+   }
+ 
+  protected:
+@@ -22,4 +22,4 @@ class Wwe2k17App : public rex::app::TitleApp {
+   }
+ };
+ 
+-REX_TITLE_APP(Wwe2k17App)
++REX_TITLE_APP(Fifa17App)
+diff --git a/metal-driver/metal_driver.mm b/metal-driver/metal_driver.mm
+index 56d9e4e..92b8f01 100644
+--- a/metal-driver/metal_driver.mm
++++ b/metal-driver/metal_driver.mm
+@@ -68,6 +68,10 @@ DEFINE_bool(metal_prebuild_stored_pipelines, false,
+             "first draw, then use async_shader_compilation as set for the rest of the session",
+             "Metal");
+ 
++DEFINE_int32(metal_output_height, 720,
++             "Height in pixels of the picture handed to the iOS display: 720, 1080 or 1440",
++             "Metal");
++
+ namespace hosted::metal {
+ 
+ namespace {
+@@ -94,9 +98,17 @@ CGFloat DrawableAspectRatio(id, SEL) {
+   return g_fill_display.load(std::memory_order_relaxed) ? CGFloat(kGuestAspect) : CGFloat(0);
+ }
+ 
++// The same for the drawable's height. Above 720 the presenter upscales the guest picture itself,
++// with MetalFX if that is on.
++CGFloat DrawableHeight(id, SEL) {
++  return CGFloat(std::clamp(cvars::metal_output_height, 720, 1440));
++}
++
+ void AnswerDrawableAspectRatio(UIView* view) {
+   class_addMethod([view class], NSSelectorFromString(@"xeniaDrawableAspectRatio"),
+                   reinterpret_cast<IMP>(&DrawableAspectRatio), "d@:");
++  class_addMethod([view class], NSSelectorFromString(@"xeniaDrawableHeight"),
++                  reinterpret_cast<IMP>(&DrawableHeight), "d@:");
+ }
+ 
+ using HostView = UIView;
+diff --git a/renderer_options.h b/renderer_options.h
+index 2479416..1d7da4e 100644
+--- a/renderer_options.h
++++ b/renderer_options.h
+@@ -1,10 +1,10 @@
+-// Metal renderer options WWE 2K17 uses on every host.
++// Metal renderer options FIFA 17 uses on every host.
+ #pragma once
+ 
+ #include <cstdlib>
+ #include <string>
+ 
+-namespace wwe2k17 {
++namespace fifa17 {
+ 
+ // Where the app's Background shader compilation switch starts. Off is what the next paragraph
+ // describes. On builds a shader that is not in the store behind the game: fewer pauses, but until
+@@ -13,7 +13,7 @@ inline constexpr bool kBackgroundByDefault = false;
+ 
+ // Each new shader is compiled before its first draw rather than in the background, so a draw is
+ // never skipped or sent through the renderer's vertex-only placeholder while its shader builds:
+-// no black flashes or wrong colours the first time an arena, wrestler, entrance or effect appears.
++// no black flashes or wrong colours the first time a stadium, player, replay or effect appears.
+ // The cost is a pause the first time an unrecorded shader is drawn.
+ //
+ // Everything already in the shader store (shaders and pipelines recorded in earlier sessions, or
+@@ -33,4 +33,4 @@ inline void ConfigureShaders(bool background = kBackgroundByDefault) {
+   setenv("REX_METAL_OPTIONS", options.c_str(), 1);
+ }
+ 
+-}  // namespace wwe2k17
++}  // namespace fifa17
+diff --git a/stage.py b/stage.py
+index 22dfb28..e58c42d 100644
+--- a/stage.py
++++ b/stage.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""Stage the verified FIFA 19 executables for local ReXGlue code generation."""
++"""Stage the verified FIFA 17 XEX for local ReXGlue code generation."""
+ 
+ import argparse
+ import hashlib
+@@ -42,9 +42,9 @@ def main() -> int:
+ 
+         manifest = json.loads((PROJECT / "disc-manifest.json").read_text(encoding="utf-8"))
+         disc = verify(source, manifest)
+-        executables = {}
+         with source.open("rb") as stream:
+             image = DiscImage(stream, source.stat().st_size)
++            executables = {}
+             for name, expected in manifest["discs"][str(disc)]["executables"].items():
+                 entry = image.find_file(name)
+                 executables[name] = image.read(entry.offset, entry.length)
+@@ -55,11 +55,12 @@ def main() -> int:
+         work_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+         (work_dir / "input").mkdir(exist_ok=True)
+         for name, executable in executables.items():
+-            (work_dir / "input" / name).parent.mkdir(parents=True, exist_ok=True)
+-            write_if_changed(work_dir / "input" / name, executable)
++            target = work_dir / "input" / name
++            target.parent.mkdir(parents=True, exist_ok=True)
++            write_if_changed(target, executable)
+         write_if_changed(
+-            work_dir / "fifa19_manifest.toml",
+-            (PROJECT / "fifa19_manifest.toml").read_bytes(),
++            work_dir / "fifa17_manifest.toml",
++            (PROJECT / "fifa17_manifest.toml").read_bytes(),
+         )
+         template = Path("templates/codegen/register_cpp.inja")
+         (work_dir / template.parent).mkdir(parents=True, exist_ok=True)
+@@ -67,11 +68,12 @@ def main() -> int:
+         (work_dir / "src").mkdir(exist_ok=True)
+         write_if_changed(work_dir / "CMakeLists.txt", (PROJECT / "mac-app/CMakeLists.txt").read_bytes())
+         write_if_changed(work_dir / "src/main.cpp", (PROJECT / "mac-app/main.cpp").read_bytes())
++        write_if_changed(work_dir / "src/input_script.cpp", (PROJECT / "mac-app/input_script.cpp").read_bytes())
+         write_if_changed(work_dir / "src/renderer_options.h", (PROJECT / "renderer_options.h").read_bytes())
+     except (OSError, ValueError) as exc:
+-        parser.exit(1, f"FAIL FIFA 19: {exc}\n")
++        parser.exit(1, f"FAIL FIFA 17: {exc}\n")
+ 
+-    print(f"Staged verified executables and ReXGlue inputs in {work_dir}")
++    print(f"Staged verified XEX and ReXGlue inputs in {work_dir}")
+     return 0
+ 
+ 
